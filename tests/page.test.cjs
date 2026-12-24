@@ -51,3 +51,20 @@ test('six official links open separately without a referrer', () => {
         'www.bbc.co.uk','www.itv.com','www.channel4.com','www.channel5.com','www.s4c.cymru','u.co.uk'
     ]);
 });
+
+test('guide links have unique IDs covered by the loader and use HTTPS', () => {
+    const read = path => require('node:fs').readFileSync(path, 'utf8');
+    const guide = read('src/guide.html').split('<script>')[1].split('</script>')[0];
+    new Function(guide);
+    const channels = new Function(guide.slice(guide.indexOf('const bbc ='), guide.indexOf('const clock =')) + 'return channels;')();
+    const loader = read('src/Guide.cs');
+    assert.equal(new Set(channels.map(c => c[1])).size, 26);
+    assert.equal(channels.length, 26);
+    for (const [, id, , link] of channels) {
+        assert.ok(loader.includes('"' + id + '"'));
+        assert.equal(new URL(link).protocol, 'https:');
+    }
+    assert.deepEqual(channels.slice(2, 5).map(c => new URL(c[3]).hostname),
+        ['www.itv.com', 'www.channel4.com', 'www.channel5.com']);
+    assert.doesNotMatch(guide, /localStorage|sessionStorage|innerHTML/);
+});

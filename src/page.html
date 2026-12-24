@@ -5,9 +5,11 @@
 <div id="ukTvPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
   <div data-role="content"><div class="content-primary" style="max-width:52em;margin:auto;padding:1.2em">
     <h1>UK TV</h1>
+    <a href="#/configurationpage?name=UkTvGuide" style="display:inline-block;background:#61d9f5;color:#062031;padding:1em 1.4em;text-decoration:none;font-weight:600;border-radius:.6em">Open UK TV Guide →</a>
+    <p>The guide and broadcaster links are ready without an import. The private catalogue below is optional and adds playback inside Jellyfin for authorised sources.</p>
     <p style="line-height:1.5">In the UK, you need a TV Licence to watch or record live TV on any service, or to use BBC iPlayer for live or on-demand programmes. <a style="color:#57c9ef" href="https://www.gov.uk/find-licences/tv-licence" target="_blank" rel="noreferrer noopener">Check the rules ↗</a></p>
     <div style="border-left:4px solid #00a4dc;padding-left:1em">
-      <h2>Watch in Jellyfin</h2>
+      <h2>Optional · Watch in Jellyfin</h2>
       <p>Import an authorised channel catalogue once. UK TV builds your channels and guide, then checks the listings every four hours. No playlist editing or extra server required.</p>
       <p id="ukCounts" aria-live="polite">Checking Live TV…</p>
     </div>
@@ -39,9 +41,9 @@
     <p>These links open official websites outside Jellyfin. Availability depends on your region, device and account.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:.65em">
       <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.bbc.co.uk/iplayer" target="_blank" rel="noopener noreferrer">BBC iPlayer ↗</a>
-      <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.itv.com/watch" target="_blank" rel="noopener noreferrer">ITVX ↗</a>
-      <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.channel4.com/" target="_blank" rel="noopener noreferrer">Channel 4 ↗</a>
-      <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.channel5.com/" target="_blank" rel="noopener noreferrer">5 ↗</a>
+      <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.itv.com/watch?channel=itv" target="_blank" rel="noopener noreferrer">ITVX ↗</a>
+      <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.channel4.com/now/c4" target="_blank" rel="noopener noreferrer">Channel 4 ↗</a>
+      <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.channel5.com/tvguide/5" target="_blank" rel="noopener noreferrer">5 ↗</a>
       <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.s4c.cymru/clic/" target="_blank" rel="noopener noreferrer">S4C Clic ↗</a>
       <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://u.co.uk/" target="_blank" rel="noopener noreferrer">U ↗</a>
     </div>

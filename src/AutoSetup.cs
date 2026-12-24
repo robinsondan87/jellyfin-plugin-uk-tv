@@ -16,7 +16,10 @@ namespace Jellyfin.Plugin.UkTv;
 public sealed class Registration : IPluginServiceRegistrator
 {
     public void RegisterServices(IServiceCollection services, IServerApplicationHost applicationHost)
-        => services.AddHostedService<AutoSetup>();
+    {
+        services.AddHostedService<GuideLoader>();
+        services.AddHostedService<AutoSetup>();
+    }
 }
 
 internal sealed class AutoSetup(IServiceProvider services, ILogger<AutoSetup> log) : BackgroundService

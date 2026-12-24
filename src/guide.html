@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="viewport" content="width=device-width,initial-scale=1"><title>UK TV Guide</title></head>
+<body>
+<div id="ukTvGuide" data-role="page" class="page type-interior pluginConfigurationPage">
+<style>
+#ukTvGuide .uk-wrap{max-width:75em;margin:auto;padding:1.5em 4% 6em;color:#f1f6fe}
+#ukTvGuide .uk-eyebrow{letter-spacing:.14em;color:#74e0d9;text-transform:uppercase;font-size:.78em;font-weight:700}
+#ukTvGuide h1{font-size:2em;letter-spacing:-.03em;margin:.25em 0}
+#ukTvGuide .uk-sub{color:#bdc9d8;font-size:.9em;line-height:1.5}
+#ukTvGuide .uk-filters{display:flex;flex-wrap:wrap;gap:.65em;margin:1.5em 0}
+#ukTvGuide .uk-filters>*{border-radius:.5em;background:#1d2939;color:white;font:inherit;padding:.7em;border:1px solid #5d7186;min-width:0}
+#ukTvGuide input{flex:1 1 12em}
+#ukTvGuide .uk-row{border-radius:.75em;background:#182330;padding:1em 1.2em;margin:.55em 0}
+#ukTvGuide .uk-grid{display:grid;grid-template-columns:1fr 1.4fr 1.2fr 9em;gap:1em;align-items:center}
+#ukTvGuide .uk-row b{display:block;line-height:1.4;overflow-wrap:anywhere}
+#ukTvGuide .uk-row small{display:block;margin:.3em 0 .45em;font-size:.8em;color:#acbed3}
+#ukTvGuide .uk-row summary{margin-top:.8em;font-size:.85em;color:#95d5fc;cursor:pointer}
+#ukTvGuide progress{display:block;accent-color:#59d9d0;height:.42em;width:100%;margin-top:.6em}
+#ukTvGuide a{color:#aee6ff}
+#ukTvGuide .uk-go{display:block;padding:.8em .4em;font-size:.9em;font-weight:600;border-radius:.45em;text-align:center;background:#304860;text-decoration:none;color:white}
+#ukTvGuide .uk-native{background:#79e3dc;color:#0a2d33}
+#ukTvGuide :focus-visible{outline:3px solid #ffce6a;outline-offset:3px}
+#ukTvGuide .uk-show{display:grid;grid-template-columns:10em 1fr;gap:.6em;border-top:1px solid #344354;padding:.65em 0;font-size:.9em}
+@media(max-width:850px){#ukTvGuide .uk-grid{grid-template-columns:1fr 1fr}#ukTvGuide .uk-go{grid-column:2;grid-row:1}#ukTvGuide .uk-show{grid-template-columns:7em 1fr}}
+</style>
+<div data-role="content" class="uk-wrap">
+  <div class="uk-eyebrow">United Kingdom · Live television</div>
+  <h1>UK TV Guide</h1>
+  <div class="uk-sub" id="ukFresh" role="status">Loading listings…</div>
+  <div class="uk-filters">
+    <input type="search" id="ukSearch" aria-label="Search channels and programmes" placeholder="Find a channel or programme">
+    <select id="ukRegion" aria-label="BBC One region"><option value="Lon">BBC One · London</option><option value="WM">BBC One · West Midlands</option></select>
+  </div>
+  <p class="uk-sub">Jellyfin opens your native channel. ↗ opens the broadcaster’s site, where you may need to sign in or choose Live. UK times. Regional schedules may differ. <a href="https://www.gov.uk/find-licences/tv-licence" rel="noopener noreferrer" target="_blank">TV Licence rules</a></p>
+  <div id="ukRows"></div>
+  <p class="uk-sub">Listings from <a href="https://epgshare01.online/" target="_blank" rel="noopener noreferrer">EPGShare01</a>. Check the broadcaster for late changes.</p>
+</div>
+<script>
+(() => {
+  const page = document.querySelector('#ukTvGuide');
+  const rows = page.querySelector('#ukRows');
+  const search = page.querySelector('#ukSearch');
+  const region = page.querySelector('#ukRegion');
+  const fresh = page.querySelector('#ukFresh');
+  const bbc = 'https://www.bbc.co.uk/iplayer/live/';
+  const itv = 'https://www.itv.com/watch?channel=';
+  const four = 'https://www.channel4.com/now/';
+  const five = 'https://www.channel5.com/tvguide/';
+  const channels = [
+    ['BBC One','BBC.One.Lon.HD.uk','BBC iPlayer',bbc+'bbcone'],
+    ['BBC Two','BBC.Two.HD.uk','BBC iPlayer',bbc+'bbctwo'],
+    ['ITV1','ITV1.HD.uk','ITVX',itv+'itv'],
+    ['Channel 4','Channel.4.HD.uk','Channel 4',four+'c4'],
+    ['Channel 5','Channel.5.HD.uk','5 · Live guide',five+'5'],
+    ['ITV2','ITV2.HD.uk','ITVX',itv+'itv2'],
+    ['ITV3','ITV3.HD.uk','ITVX',itv+'itv3'],
+    ['ITV4','ITV4.HD.uk','ITVX',itv+'itv4'],
+    ['E4','E4.HD.uk','Channel 4',four+'e4'],
+    ['More4','More4.HD.uk','Channel 4',four+'m4'],
+    ['Film4','Film4.HD.uk','Channel 4',four+'f4'],
+    ['5USA','5.USA.uk','5 · Live guide',five+'5usa'],
+    ['5STAR','5STAR.uk','5 · Live guide',five+'5star'],
+    ['5ACTION','5ACTION.uk','5 · Live guide',five+'5action'],
+    ['BBC Three','BBC.Three.HD.uk','BBC iPlayer',bbc+'bbcthree'],
+    ['BBC Four','BBC.Four.HD.uk','BBC iPlayer',bbc+'bbcfour'],
+    ['S4C','S4C.HD.uk','S4C Clic','https://www.s4c.cymru/clic/'],
+    ['CBBC','CBBC.HD.uk','BBC iPlayer',bbc+'cbbc'],
+    ['CBeebies','CBeebies.HD.uk','BBC iPlayer',bbc+'cbeebies'],
+    ['BBC News','BBC.NEWS.HD.uk','BBC iPlayer',bbc+'bbcnews'],
+    ['BBC Parliament','BBC.Parliament.HD.uk','BBC iPlayer',bbc+'bbcparliament'],
+    ['GB News','GB.News.HD.uk','GB News','https://www.gbnews.com/watch/live'],
+    ['Blaze','BLAZE.uk','Blaze','https://watch.blaze.tv/live/'],
+    ['CNBC UK','CNBC.HD.uk','CNBC','https://www.cnbc.com/live-tv/'],
+    ['True Crime','True.Crime.uk','True Crime','https://www.truecrime-tv.co.uk/'],
+    ['TalkTV','TalkRadio.(TalkTV).uk','Talk','https://talk.tv/watch']
+  ];
+  const clock = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});
+  const day = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short'});
+  const text = (parent, tag, value, cls) => {
+    const el=document.createElement(tag);
+    if (cls) el.className=cls;
+    if (value) el.textContent=value;
+    parent.appendChild(el);
+    return el;
+  };
+  let data={}, native=[], timer, chosen=false;
+  const norm = s => s.toLowerCase().replace(/ hd$/,'').trim();
+  function draw() {
+    const now=Date.now(), query=search.value.trim().toLowerCase();
+    const open = new Set([...rows.querySelectorAll('details[open]')].map(e=>e.dataset.id));
+    const focus = document.activeElement;
+    const focused = rows.contains(focus) ? [focus.closest('.uk-row').dataset.id,focus.tagName] : null;
+    rows.replaceChildren();
+    let available=0;
+    for (let [name,key,site,url] of channels) {
+      const isOne=name==='BBC One';
+      if (isOne) key='BBC.One.'+region.value+'.HD.uk';
+      const shows=(data.Listings?.[key]||[]).filter(p=>p.End>now);
+      const current=shows.find(p=>p.Start<=now), next=shows.find(p=>p.Start>now);
+      if (current) available++;
+      const matches=shows.filter(s=>s.Title.toLowerCase().includes(query));
+      const byName=name.toLowerCase().includes(query);
+      if (!byName && !matches.length) continue;
+      const local=native.filter(c=>{
+        const n=norm(c.Name);
+        if (isOne) return n===(region.value==='WM'?'bbc one west midlands':'bbc one london');
+        return n===norm(name) || (name==='Channel 5' && n==='5');
+      });
+      const playable=local.length===1 && /^[a-f0-9-]+$/i.test(local[0].Id);
+      const row=text(rows,'section',null,'uk-row');
+      row.dataset.id=key;
+      const grid=text(row,'div',null,'uk-grid');
+      const channel=text(grid,'div');
+      text(channel,'b',name);
+      text(channel,'small',playable?'Jellyfin · '+local[0].Number:'Broadcaster site');
+      for (const [label,show] of [['NOW',current],['NEXT',next]]) {
+        const slot=text(grid,'div');
+        text(slot,'small',label+(show?' · '+(day.format(show.Start)===day.format(now)?'':day.format(show.Start)+' ')+clock.format(show.Start):''));
+        text(slot,'b',show?.Title||'No listing');
+        if (show && show===current) text(slot,'progress').value=(now-show.Start)/(show.End-show.Start);
+      }
+      const link=text(grid,'a',playable?'Open in Jellyfin':site+' ↗','uk-go'+(playable?' uk-native':''));
+      if (playable) link.href=(standalone?new URL('web/',base).href:'')+'#/details?id='+local[0].Id;
+      else {link.href=url;link.target='_blank';link.rel='noopener noreferrer';}
+      if (shows.length) {
+        const details=text(row,'details');details.dataset.id=key;
+        details.open=open.has(key)||!byName;
+        text(details,'summary',byName?'View schedule':'Matching programmes');
+        const fill=()=>{
+          if (!details.open || details.childElementCount>1) return;
+          let last='';
+          for (const show of byName?shows:matches) {
+            if (last!==day.format(show.Start)) text(details,'h4',last=day.format(show.Start));
+            const line=text(details,'div',null,'uk-show');
+            text(line,'span',clock.format(show.Start)+' – '+clock.format(show.End));text(line,'span',show.Title);
+          }
+        };
+        details.addEventListener('toggle',fill);fill();
+      }
+      if (focused && focused[0]===key) row.querySelector(focused[1])?.focus({preventScroll:true});
+    }
+    if (!rows.children.length) text(rows,'p','No matches. Try another title or channel.');
+    fresh.textContent=data.Updated ? available+' of '+channels.length+' channels with current listings · Updated '+day.format(new Date(data.Updated))+' at '+clock.format(new Date(data.Updated)) : 'Listings unavailable. You can still open the broadcasters below.';
+  }
+  const standalone=typeof ApiClient==='undefined';
+  const base=new URL('../',location.href);
+  let token='', device='';
+  async function request(path, method='GET', body) {
+    const auth='MediaBrowser Client="UK TV", Device="Browser", DeviceId="'+device+'", Version="0.3.0"';
+    const response=await fetch(new URL(path,base),{
+      method, redirect:'error', cache:'no-store',
+      headers:{Authorization:auth+(token?', Token="'+token+'"':''),'Content-Type':'application/json'},
+      body:body?JSON.stringify(body):undefined
+    });
+    if (!response.ok) throw Error('Request failed');
+    return response.status===204?null:response.json();
+  }
+  async function refresh() {
+    const [guide,tv] = await Promise.allSettled(['UkTv/Guide','LiveTv/Channels?EnableImages=false&Limit=2000'].map(path=>standalone?request(path):ApiClient.getJSON(ApiClient.getUrl(path))));
+    if (standalone && !token) return;
+    if (standalone && guide.status==='rejected') {
+      rows.replaceChildren(); data={}; native=[];
+      fresh.textContent='Guide unavailable. Check your Jellyfin Live TV access.';
+      return;
+    }
+    if (guide.status==='fulfilled') data=guide.value;
+    native=tv.value?.Items||[];
+    if (!chosen && native.some(c=>norm(c.Name)==='bbc one west midlands')) region.value='WM';
+    draw();
+  }
+  search.addEventListener('input',draw);
+  region.addEventListener('change',()=>{chosen=true;draw();});
+  if (standalone) {
+    document.body.style.cssText='background:#101821;font:16px system-ui;margin:0';
+    device=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+    const filters=page.querySelector('.uk-filters');
+    const action=text(filters,'button','Sign in with Quick Connect');
+    search.disabled=region.disabled=true;
+    fresh.textContent='Connect your Jellyfin account to see listings.';
+    action.onclick=async()=>{
+      action.disabled=true;
+      try {
+        if (token) {
+          clearInterval(timer);
+          await request('Sessions/Logout','POST');
+          location.reload();
+          return;
+        }
+        const init=await request('QuickConnect/Initiate','POST');
+        fresh.textContent='In your Jellyfin profile open Quick Connect and enter ';
+        text(fresh,'strong',init.Code);
+        for (let i=0;i<45;i++) {
+          await new Promise(resolve=>setTimeout(resolve,4000));
+          const state=await request('QuickConnect/Connect?secret='+encodeURIComponent(init.Secret));
+          if (!state.Authenticated) continue;
+          const login=await request('Users/AuthenticateWithQuickConnect','POST',{Secret:init.Secret});
+          token=login.AccessToken;
+          action.textContent='Sign out';
+          search.disabled=region.disabled=false;
+          fresh.textContent='Loading listings…';
+          refresh();timer=setInterval(refresh,60000);
+          return;
+        }
+        fresh.textContent='Code expired. Sign in again.';
+      } catch {
+        fresh.textContent=token?'Sign out failed. Try again.':'Could not connect. Check Quick Connect is enabled and try again.';
+      } finally { action.disabled=false; }
+    };
+    return;
+  }
+  page.addEventListener('pageshow',()=>{clearInterval(timer);refresh();timer=setInterval(refresh,60000);});
+  page.addEventListener('pagehide',()=>{clearInterval(timer);data={};native=[];rows.replaceChildren();});
+})();
+</script>
+</div>
+</body>
+</html>

@@ -4,14 +4,12 @@
 
 A small, independent UK internet TV plugin for Jellyfin 12.4. No aerial, physical tuner or extra home automation software required.
 
-**0.2.0 preview** · UK TV turns a private channel catalogue into Jellyfin channels and programme listings. The admin page runs in Jellyfin Web. It has two routes to watching TV.
+**0.3.0 preview** · Browse 26 UK channels in a searchable web guide, with now, next and upcoming programmes. No import is needed for the guide. BBC One offers London and West Midlands schedules. Other regional variations may differ.
 
-| Route | What happens |
-| --- | --- |
-| Watch in Jellyfin | Import your catalogue once. UK TV generates the playlist and XMLTV files, registers both sources and refreshes the listings every four hours. Jellyfin handles channels, guide refresh and playback through its built-in Live TV support. |
-| Watch with a broadcaster | Open BBC iPlayer, ITVX, Channel 4, 5, S4C Clic or U in a new browser tab. Sign in with the broadcaster where required. |
+The server automatically requests the UK1 XMLTV feed from [EPGShare01](https://epgshare01.online/) at startup and every four hours. It retains the last successful result in memory and retries after 15 minutes on failure. Coverage and accuracy depend on the provider.
 
-There are no bundled streams, guide feeds, credentials or subscription services. Broadcaster websites are external links. They do not become native channels. Fire TV app handoff and a viewer-facing directory are future work.
+- **Broadcaster links** open websites including ITVX, Channel 4 and 5's live guide. You may need to choose Live, sign in or have a subscription. TV app launch is unverified.
+- **Open in Jellyfin** appears for a unique matching native channel by name. You need a Jellyfin Web session for that channel. The guide does not supply streaming rights or install video feeds. It is separate from Jellyfin's native Live TV grid.
 
 ## UK TV Licence
 
@@ -20,13 +18,12 @@ In the UK, you need a TV Licence to watch or record live TV on any service or to
 ## Try the preview
 
 1. Use a separate Jellyfin 12.4 test server. Back up its configuration before installing.
-2. Download the plugin artifact from a successful [main branch build](https://github.com/robinsondan87/jellyfin-plugin-uk-tv/actions/workflows/build.yml?query=branch%3Amain) while signed in to GitHub, or build from source below.
-3. Extract `Jellyfin.Plugin.UkTv.dll` into a new `UK TV_0.2.0.0` directory under the server's plugins directory. In the official Docker image this is `/config/plugins/UK TV_0.2.0.0/`. Make the file readable by Jellyfin.
-4. Restart the test server and open **Dashboard → Plugins → UK TV** in Jellyfin Web as an administrator.
-5. Choose your private JSON file and click **Set up channels and guide**. The first sync starts within about ten seconds, followed by a Jellyfin guide refresh.
-6. Open **Live TV → Guide**. The managed playlist appears as UK TV in Live TV settings. The advanced section still accepts individual sources.
+2. Download the ZIP from [GitHub releases](https://github.com/robinsondan87/jellyfin-plugin-uk-tv/releases) or build from source below. For an upgrade, stop Jellyfin and move the previous UK TV plugin directory outside the plugins folder first.
+3. Extract only `Jellyfin.Plugin.UkTv.dll` into a new `UK TV_0.3.0.0` directory under the server's plugins directory. In the official Docker image use `/config/plugins/UK TV_0.3.0.0/`. Give the Jellyfin service account ownership and write access to the directory.
+4. Restart Jellyfin. Open `/UkTv/Watch` under your Jellyfin server base URL over HTTPS. Choose **Sign in with Quick Connect** and enter the code in your signed-in Jellyfin profile under **Quick Connect**. The account needs Live TV access. The page holds your token in memory. Use **Sign out** before leaving.
+5. Administrators can also open **UK TV Guide** from Jellyfin Web's dashboard menu. For optional native playback open **UK TV settings**, choose your private catalogue and select **Set up channels and guide**. After refresh, check **Live TV → Guide**.
 
-### Prepare a catalogue
+### Optional native catalogue
 
 Copy [catalogue.example.json](catalogue.example.json) to a private location. The example contains placeholders. Replace them with your own authorised sources.
 
@@ -38,7 +35,7 @@ Copy [catalogue.example.json](catalogue.example.json) to a private location. The
 
 Save the whole list together. Importing a new catalogue replaces the managed list. You can resync the saved catalogue by pressing the setup button with no file selected. When no listings match, the plugin keeps the previous generated files and retries in 15 minutes. With partial matches, channels without listings stay playable. Check the Jellyfin server log for the number of channels matched. The upstream provider determines the available date range.
 
-For upgrades, stop Jellyfin and move the previous UK TV plugin directory outside the plugins folder before installing the new DLL. Other manually added sources are left alone.
+Other manually added sources are left alone.
 
 Only configure sources you trust and are authorised to use. Jellyfin fetches addresses from the server network and stores them in its Live TV configuration. Avoid sharing tokenised playlist URLs, configuration, raw logs or screenshots containing secrets.
 

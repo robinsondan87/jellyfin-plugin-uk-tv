@@ -23,16 +23,24 @@ public sealed class Plugin : BasePlugin<Settings>, IHasWebPages
 
     public override string Name => "UK TV";
     public override Guid Id => new("371991d2-f0b8-4da4-b001-d3df06d6942f");
-    public override string Description => "Add authorised internet TV sources and visit UK broadcasters.";
+    public override string Description => "Browse the built-in UK TV guide, open broadcaster websites and connect authorised streams.";
 
     public IEnumerable<PluginPageInfo> GetPages() =>
     [
         new PluginPageInfo
         {
-            Name = "UkTv",
-            DisplayName = Name,
+            Name = "UkTvGuide",
+            DisplayName = "UK TV Guide",
             EnableInMainMenu = true,
             MenuIcon = "live_tv",
+            EmbeddedResourcePath = "Jellyfin.Plugin.UkTv.guide.html"
+        },
+        new PluginPageInfo
+        {
+            Name = "UkTv",
+            DisplayName = "UK TV settings",
+            EnableInMainMenu = true,
+            MenuIcon = "settings",
             EmbeddedResourcePath = "Jellyfin.Plugin.UkTv.page.html"
         }
     ];
