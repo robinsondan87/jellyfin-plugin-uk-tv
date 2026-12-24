@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>UK TV</title></head>
+<body>
+<div id="ukTvPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
+  <div data-role="content"><div class="content-primary" style="max-width:52em;margin:auto;padding:1.2em">
+    <h1>UK TV</h1>
+    <div style="border-left:4px solid #00a4dc;padding-left:1em">
+      <h2>Watch in Jellyfin</h2>
+      <p>Add your own authorised internet playlist. For programme listings, add an XMLTV guide with matching channel IDs.</p>
+      <p id="ukCounts" aria-live="polite">Checking Live TV…</p>
+    </div>
+    <form id="ukForm" autocomplete="off">
+      <fieldset style="border:0;padding:0;margin:1.5em 0">
+        <legend>Source type</legend>
+        <label><input type="radio" name="kind" value="m3u" checked> Channel playlist (M3U)</label>
+        <label style="display:inline-block;margin:.6em"><input type="radio" name="kind" value="xmltv"> Programme guide (XMLTV)</label>
+      </fieldset>
+      <div class="inputContainer">
+        <label for="ukAddress">HTTPS address or absolute server file path</label>
+        <input id="ukAddress" is="emby-input" type="text" required autocomplete="off" spellcheck="false" placeholder="https://example.org/channels.m3u">
+        <p class="fieldDescription">Use only trusted sources. Jellyfin stores the address in its Live TV settings. Channels inside the playlist must use HTTP or HTTPS. Manage or remove sources in Live TV.</p>
+      </div>
+      <button is="emby-button" type="submit" class="raised button-submit"><span>Add source</span></button>
+      <p role="status" id="ukResult"></p>
+    </form>
+    <h2 style="margin-top:2em">Watch with a broadcaster</h2>
+    <p>These links open official websites outside Jellyfin. Availability depends on your region, device and account.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:.65em">
+      <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.bbc.co.uk/iplayer" target="_blank" rel="noopener noreferrer">BBC iPlayer ↗</a>
+      <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.itv.com/watch" target="_blank" rel="noopener noreferrer">ITVX ↗</a>
+      <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.channel4.com/" target="_blank" rel="noopener noreferrer">Channel 4 ↗</a>
+      <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.channel5.com/" target="_blank" rel="noopener noreferrer">5 ↗</a>
+      <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://www.s4c.cymru/clic/" target="_blank" rel="noopener noreferrer">S4C Clic ↗</a>
+      <a style="display:flex;align-items:center;justify-content:space-between;padding:1em;border-radius:.45em;background:#23374a;color:#fff;text-decoration:none;border-bottom:2px solid #41bde4" href="https://u.co.uk/" target="_blank" rel="noopener noreferrer">U ↗</a>
+    </div>
+  </div></div>
+  <script>
+  (() => {
+    const page = document.getElementById('ukTvPage');
+    const form = page.querySelector('#ukForm');
+    const input = page.querySelector('#ukAddress');
+    const result = page.querySelector('#ukResult');
+    const counts = page.querySelector('#ukCounts');
+    function validSource(value) {
+      if (!value || /[\x00-\x1f\\]/.test(value)) return false;
+      if (value.startsWith('/')) return !value.startsWith('//') && !value.split('/').includes('..');
+      try {
+        const url = new URL(value);
+        return /^https:\/\//i.test(value) && !url.username && !url.password && !url.hash;
+      } catch { return false; }
+    }
+    async function refresh() {
+      const cfg = await ApiClient.getNamedConfiguration('livetv');
+      const lists = cfg.TunerHosts.filter(t => t.Type === 'm3u');
+      const guides = cfg.ListingProviders.filter(p => p.Type === 'xmltv');
+      counts.textContent = 'Playlists: ' + lists.length + '   ·   Guides: ' + guides.length;
+      return {lists, guides};
+    }
+    page.addEventListener('pageshow', () => refresh().catch(() => {
+      counts.textContent = 'Unable to read Live TV settings. Sign in as an administrator.';
+    }));
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const value = input.value.trim();
+      const guide = form.elements.kind.value === 'xmltv';
+      if (!validSource(value)) {
+        result.textContent = 'Use an HTTPS address without embedded credentials or an absolute Unix file path.';
+        return;
+      }
+      const button = form.querySelector('button');
+      if (button.disabled) return;
+      button.disabled = true;
+      result.textContent = 'Checking source…';
+      try {
+        const {lists, guides} = await refresh();
+        if (guide ? guides.some(p => p.Path === value) : lists.some(t => t.Url === value)) {
+          result.textContent = 'This source is already configured.';
+          return;
+        }
+        const body = guide
+          ? {Type:'xmltv', Path:value, EnableAllTuners:true, EnabledTuners:[], ChannelMappings:[]}
+          : {Type:'m3u', Url:value, FriendlyName:'UK TV ' + (lists.length + 1), ImportFavoritesOnly:false};
+        await ApiClient.ajax({
+          type:'POST', contentType:'application/json', data:JSON.stringify(body),
+          url:ApiClient.getUrl(guide ? 'LiveTv/ListingProviders' : 'LiveTv/TunerHosts')
+        });
+        input.value = '';
+        result.textContent = 'Source saved. Check Live TV once Jellyfin has refreshed the guide.';
+        await refresh().catch(() => { counts.textContent = 'Reload to update counts.'; });
+      } catch {
+        result.textContent = 'Could not confirm the source. Check Live TV settings and server access before retrying.';
+      } finally { button.disabled = false; }
+    });
+  })();
+  </script>
+</div>
+</body>
+</html>
