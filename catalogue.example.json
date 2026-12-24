@@ -1,0 +1,11 @@
+{
+  "GuideUrl": "https://example.org/guide.xml.gz",
+  "Channels": [
+    {
+      "Number": 1,
+      "Name": "Example Regional TV",
+      "GuideId": "regional.example",
+      "Stream": "https://example.org/regional/live.m3u8"
+    }
+  ]
+}

@@ -11,3 +11,7 @@
 *.ts
 *.key
 *.log
+private*.json
+*.local.json
+channels.json
+catalogue.json

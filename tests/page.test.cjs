@@ -12,7 +12,7 @@ async function submit(value, kind = 'm3u', existing = false) {
         querySelector: () => ({}),
         addEventListener: (name, handler) => { events[name] = handler; }
     };
-    const page = {querySelector: key => key === '#ukForm' ? form : {value}, addEventListener() {}};
+    const page = {querySelector: key => key === '#ukAuto' ? null : key === '#ukForm' ? form : {value}, addEventListener() {}};
     const client = {
         getNamedConfiguration: async () => ({
             TunerHosts: existing ? [{Type:'m3u', Url:value}] : [],

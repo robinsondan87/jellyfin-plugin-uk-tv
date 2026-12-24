@@ -15,6 +15,7 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet restore src --locked-mode
       - run: dotnet build src -c Release --no-restore --warnaserror
+      - run: dotnet run --project tests/LineupTests.csproj -c Release
       - run: node --test tests/page.test.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

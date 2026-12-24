@@ -5,11 +5,21 @@
 <div id="ukTvPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button">
   <div data-role="content"><div class="content-primary" style="max-width:52em;margin:auto;padding:1.2em">
     <h1>UK TV</h1>
+    <p style="line-height:1.5">In the UK, you need a TV Licence to watch or record live TV on any service, or to use BBC iPlayer for live or on-demand programmes. <a style="color:#57c9ef" href="https://www.gov.uk/find-licences/tv-licence" target="_blank" rel="noreferrer noopener">Check the rules ↗</a></p>
     <div style="border-left:4px solid #00a4dc;padding-left:1em">
       <h2>Watch in Jellyfin</h2>
-      <p>Add your own authorised internet playlist. For programme listings, add an XMLTV guide with matching channel IDs.</p>
+      <p>Import an authorised channel catalogue once. UK TV builds your channels and guide, then checks the listings every four hours. No playlist editing or extra server required.</p>
       <p id="ukCounts" aria-live="polite">Checking Live TV…</p>
     </div>
+    <form id="ukAuto" autocomplete="off" style="margin:2em 0">
+      <label for="ukCatalogue">Private channel catalogue (.json)</label>
+      <input id="ukCatalogue" type="file" accept=".json,application/json" style="display:block;margin:1em 0">
+      <p class="fieldDescription">Only use trusted files. Import replaces the managed channel list. Jellyfin stores the addresses on this server. Leave the file blank to refresh the existing catalogue.</p>
+      <button is="emby-button" type="submit" class="raised button-submit"><span>Set up channels and guide</span></button>
+      <button is="emby-button" type="button" class="raised" id="ukStop"><span>Stop automatic sync</span></button>
+      <p role="status" id="ukAutoStatus"></p>
+    </form>
+    <details><summary style="cursor:pointer">Advanced · Add an individual playlist or guide</summary>
     <form id="ukForm" autocomplete="off">
       <fieldset style="border:0;padding:0;margin:1.5em 0">
         <legend>Source type</legend>
@@ -24,6 +34,7 @@
       <button is="emby-button" type="submit" class="raised button-submit"><span>Add source</span></button>
       <p role="status" id="ukResult"></p>
     </form>
+    </details>
     <h2 style="margin-top:2em">Watch with a broadcaster</h2>
     <p>These links open official websites outside Jellyfin. Availability depends on your region, device and account.</p>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:.65em">
@@ -60,6 +71,50 @@
     page.addEventListener('pageshow', () => refresh().catch(() => {
       counts.textContent = 'Unable to read Live TV settings. Sign in as an administrator.';
     }));
+    const auto = page.querySelector('#ukAuto');
+    if (auto) {
+      const id = '371991d2-f0b8-4da4-b001-d3df06d6942f';
+      const file = page.querySelector('#ukCatalogue');
+      const status = page.querySelector('#ukAutoStatus');
+      page.addEventListener('pageshow', async () => {
+        try {
+          const cfg = await ApiClient.getPluginConfiguration(id);
+          status.textContent = cfg.Enabled ? cfg.Channels.length + ' managed channels · Automatic sync on' : 'Automatic sync off';
+        } catch { status.textContent = 'Could not load automatic setup.'; }
+      });
+      async function save(enabled) {
+        try {
+          const cfg = await ApiClient.getPluginConfiguration(id);
+          if (enabled && file.files.length) {
+            const data = JSON.parse(await file.files[0].text());
+            cfg.GuideUrl = data.GuideUrl;
+            cfg.Channels = data.Channels;
+          }
+          const secure = v => typeof v === 'string' && v.startsWith('https://') && validSource(v);
+          const seen = new Set(), ids = new Set();
+          if (enabled && (!secure(cfg.GuideUrl) || !Array.isArray(cfg.Channels) || !cfg.Channels.length ||
+            cfg.Channels.some(c => {
+              if (!Number.isSafeInteger(c.Number) || c.Number <= 0 || seen.has(c.Number) ||
+                typeof c.Name !== 'string' || !c.Name.trim() || /["\x00-\x1f]/.test(c.Name) ||
+                typeof c.GuideId !== 'string' || !c.GuideId.trim() || ids.has(c.GuideId) || !secure(c.Stream)) return true;
+              seen.add(c.Number);
+              ids.add(c.GuideId);
+              return false;
+            }))) {
+            status.textContent = 'Choose a catalogue with an HTTPS guide, HTTPS streams, names, unique numbers and unique guide IDs.';
+            return;
+          }
+          cfg.Enabled = enabled;
+          await ApiClient.updatePluginConfiguration(id, cfg);
+          file.value = '';
+          status.textContent = enabled ? 'Saved ' + cfg.Channels.length + ' channels. Sync starts within ten seconds. Check Live TV after guide refresh.' :
+            'Automatic sync stopped. Existing sources remain in Live TV settings.';
+          if (enabled) setTimeout(() => refresh().catch(() => {}), 18000);
+        } catch { status.textContent = 'Could not read or save the catalogue. Check the JSON format and server access.'; }
+      }
+      auto.addEventListener('submit', event => { event.preventDefault(); save(true); });
+      page.querySelector('#ukStop').addEventListener('click', () => save(false));
+    }
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const value = input.value.trim();
